@@ -1,6 +1,7 @@
 import argparse
 import os
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from functools import cache
 
@@ -179,6 +180,8 @@ def archive_reports(repo, token, *, dry_run=False):
             continue
         close_issue(number, token, repo)
         print(f"Closed #{number}.")
+        # Pace writes when a nightly run catches up on a backlog.
+        time.sleep(1)
 
 
 def main():
