@@ -14,6 +14,13 @@ class FakeResponse:
     def __init__(self, payload, status_code=200):
         self.status_code = status_code
         self.text = json.dumps(payload)
+        self.links = {}
+
+    def json(self):
+        return json.loads(self.text)
+
+    def raise_for_status(self):
+        assert self.status_code == 200
 
 
 def test_get_workflow_runs_separates_headers_and_query(monkeypatch):
@@ -63,11 +70,11 @@ def test_get_comment_sends_token_only_as_header(monkeypatch):
 def test_get_issues_separates_headers_and_query(monkeypatch):
     captured = {}
 
-    def fake_get(url, *, headers, params):
+    def fake_get(url, *, headers, params, timeout):
         captured.update(url=url, headers=headers, params=params)
         return FakeResponse([{"number": 1}, {"number": 2, "pull_request": {}}])
 
-    monkeypatch.setattr("close_old_issues.requests.get", fake_get)
+    monkeypatch.setattr("close_old_issues.reads.get", fake_get)
 
     assert get_issues("secret-token", "rise/toolchain") == [{"number": 1}]
     assert captured["url"] == "https://api.github.com/repos/rise/toolchain/issues"
@@ -80,8 +87,8 @@ def test_get_issues_separates_headers_and_query(monkeypatch):
 def test_close_issue_sends_token_only_as_header(monkeypatch):
     captured = {}
 
-    def fake_patch(*, url, data, headers):
-        captured.update(url=url, data=data, headers=headers)
+    def fake_patch(url, *, json, headers, timeout):
+        captured.update(url=url, data=json, headers=headers)
         return FakeResponse({"state": "closed"})
 
     monkeypatch.setattr("close_old_issues.requests.patch", fake_patch)
@@ -89,6 +96,6 @@ def test_close_issue_sends_token_only_as_header(monkeypatch):
     close_issue(42, "secret-token", "rise/toolchain")
 
     assert captured["url"] == "https://api.github.com/repos/rise/toolchain/issues/42"
-    assert json.loads(captured["data"]) == {"state": "closed"}
+    assert captured["data"] == {"state": "closed"}
     assert captured["headers"]["Authorization"] == "token secret-token"
     assert "secret-token" not in captured["url"]
