@@ -64,8 +64,18 @@ This synchronizes existing submodule URLs and retries checkout up to five
 times, with 30/60/90/120-second delays, failing the job if checkout still fails.
 Unlike upstream's build-only workflow, these CI services keep complete Git
 history for previous-result comparisons; do not add a blanket `--depth 1`.
-Invalidate the numbered source caches in both parent repositories when
-deploying this change, so old submodule configurations cannot be restored.
+Both parent repositories should key their source caches by the toolchain
+commit. When updating the emulator, update the toolchain gitlink in both
+repositories and publish a fresh post-commit baseline before switching
+pre-commit.
+
+### QEMU
+
+The `qemu` gitlink pins `v11.2.0-rc4` (`20c0565dea3c`). Both Linux and
+Newlib tests use the RISC-V user-mode emulators. This release candidate
+reports `11.1.94` in `qemu/VERSION`. Check the source revision with
+`git rev-parse HEAD:qemu` and the installed binaries with
+`qemu-riscv32 --version` and `qemu-riscv64 --version`.
 
 ### Service configuration
 
