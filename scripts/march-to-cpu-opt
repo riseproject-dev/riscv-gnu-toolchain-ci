@@ -22,6 +22,7 @@ QEMU_EXT_OPTS = {
     "zdinx": "zdinx=true",
     "zicond": "zicond=true",
     "zvbb": "zvbb=true",
+    "zvbc": "zvbc=true",
     "zvfh": "zvfh=true",
     "zvfhmin": "zvfhmin=true",
     "zvkb": "zvkb=true",
@@ -234,6 +235,20 @@ class TestArchStringParse(unittest.TestCase):
             ["i", "m", "c", "zve32x", "zvl128b"],
             expected_vlen=128,
         )
+
+    def test_qemu_zvbc(self):
+        from unittest.mock import patch
+
+        for march, enabled in (
+            ("rv64gcv_zvbb1p0_zvbc1p0_zvkg1p0", True),
+            ("rv32gcv_zvbc", True),
+            ("rv64gcv_zvbb_zbc", False),
+        ):
+            with self.subTest(march=march), patch.dict(CPU_OPTIONS):
+                CPU_OPTIONS["xlen"] = int(march[2:4])
+                CPU_OPTIONS["extensions"] = list(parse_march(march))
+                options = print_qemu_cpu().split(",")
+                self.assertEqual("zvbc=true" in options, enabled)
 
 
 def selftest():
