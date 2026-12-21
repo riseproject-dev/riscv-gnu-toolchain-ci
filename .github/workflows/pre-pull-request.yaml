@@ -41,6 +41,9 @@ jobs:
         run: |
           pytest test/pytests -m 'not github_token_required'
 
+      - name: Check QEMU CPU options
+        run: python scripts/march-to-cpu-opt -selftest
+
       - name: Run pre-commit
         uses: pre-commit/action@v3.0.1
 

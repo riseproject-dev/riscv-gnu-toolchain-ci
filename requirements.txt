@@ -1,4 +1,5 @@
 cryptography==42.0.8
+pyelftools==0.31
 PyGithub==2.3.0
 pyOpenSSL==24.1.0
 pytest==8.2.2
