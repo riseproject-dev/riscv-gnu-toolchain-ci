@@ -1,9 +1,12 @@
 """Select GCC RISC-V patches from the Sourceware Patchwork API."""
 
 import argparse
+from email.utils import parsedate_to_datetime
+import math
 import re
 import subprocess
 import sys
+import time
 
 import requests
 
@@ -40,10 +43,41 @@ def has_target_subject(title):
     return bool(RISCV_SUBJECT.match(title))
 
 
-def patch_detail(patch_id):
-    response = requests.get(f"{API}/patches/{int(patch_id)}/", timeout=60)
+def retry_delay(header, fallback):
+    """Honor Retry-After in either HTTP format, even during backoff."""
+    if header:
+        try:
+            seconds = int(header)
+        except ValueError:
+            try:
+                until = parsedate_to_datetime(header)
+                if until.tzinfo is None:
+                    return fallback
+                seconds = math.ceil(until.timestamp() - time.time())
+            except (ValueError, TypeError, OverflowError, OSError):
+                return fallback
+        return max(seconds, fallback)
+    return fallback
+
+
+def request_page(url, params=None):
+    """Retry only transient discovery GETs. A failed page must stop the scan."""
+    for attempt in range(4):
+        response = requests.get(url, params=params, timeout=60)
+        if response.status_code not in (429, 502, 503, 504) or attempt == 3:
+            break
+        delay = retry_delay(response.headers.get("Retry-After"), 5 * 2**attempt)
+        # Leave long limits to the next scheduled window without advancing it.
+        if delay > 300:
+            break
+        print(f"Patchwork HTTP {response.status_code}, retrying in {delay}s")
+        time.sleep(delay)
     response.raise_for_status()
-    return response.json()
+    return response
+
+
+def patch_detail(patch_id):
+    return request_page(f"{API}/patches/{int(patch_id)}/").json()
 
 
 def touches_target(diff):
