@@ -1,9 +1,7 @@
 import argparse
 import os
 
-import requests
-
-from riscv_patch_scope import GCC_PROJECT, is_gcc_riscv_patch
+from riscv_patch_scope import GCC_PROJECT, is_gcc_riscv_patch, request_page
 
 
 PATCHWORK_TEST_CONTEXT = "toolchain-ci-rise-test"
@@ -31,8 +29,7 @@ def parse_arguments():
 
 def make_api_request(url):
     print(url)
-    response = requests.get(url, timeout=60)
-    response.raise_for_status()
+    response = request_page(url)
     return response.headers, response.json()
 
 

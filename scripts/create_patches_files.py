@@ -6,9 +6,13 @@ import os
 from pathlib import Path
 from typing import Dict, List, Any
 
-import requests
-
-from riscv_patch_scope import API, GCC_PROJECT, is_gcc_riscv_patch, patch_detail
+from riscv_patch_scope import (
+    API,
+    GCC_PROJECT,
+    is_gcc_riscv_patch,
+    patch_detail,
+    request_page,
+)
 
 
 def has_rise_check(checks: List[Dict[str, Any]]) -> bool:
@@ -78,12 +82,6 @@ def parse_arguments():
                 "provide -patch, -file, or a complete -backup/-start/-end window"
             )
     return args
-
-
-def request_page(url, params=None):
-    response = requests.get(url, params=params, timeout=60)
-    response.raise_for_status()
-    return response
 
 
 def window_patches(start, end):
