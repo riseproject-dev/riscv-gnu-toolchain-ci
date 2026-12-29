@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import Dict, List, Any
 
+from check_patch_checks import has_final_check
 from riscv_patch_scope import (
     API,
     GCC_PROJECT,
@@ -22,6 +23,8 @@ def has_rise_check(checks: List[Dict[str, Any]]) -> bool:
     without an account configured do not trust checks from another service.
     """
     username = os.environ.get("PATCHWORK_CHECK_USERNAME", "").strip()
+    if os.environ.get("PATCHWORK_REPORTING_ENABLED") == "final":
+        return has_final_check(checks, username)
     return bool(username) and any(
         check.get("user", {}).get("username") == username
         and check.get("context", "").startswith("toolchain-ci-rise-")
