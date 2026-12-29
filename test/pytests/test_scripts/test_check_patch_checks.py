@@ -172,3 +172,26 @@ def test_check_patch_does_not_rerun_apply_failure(monkeypatch):
     )
 
     assert not check_patch({"checks": "https://patchwork.example/checks"})
+
+
+@pytest.mark.parametrize(
+    "user,context,state,done",
+    [
+        ("rise", "toolchain-ci-rise-test", "success", True),
+        ("rise", "toolchain-ci-rise-test", "warning", True),
+        ("rise", "toolchain-ci-rise-test", "fail", True),
+        ("rise", "toolchain-ci-rise-test", "pending", False),
+        ("rise", "toolchain-ci-rise-lint", "success", False),
+        ("rise", "sashiko", "fail", False),
+        ("other", "toolchain-ci-rise-test", "success", False),
+    ],
+)
+def test_final_only_discovery_and_recovery_agree(monkeypatch, user, context, state, done):
+    from create_patches_files import has_rise_check
+
+    monkeypatch.setenv("PATCHWORK_CHECK_USERNAME", "rise")
+    monkeypatch.setenv("PATCHWORK_REPORTING_ENABLED", "final")
+    checks = [patchwork_check(user, context=context, state=state)]
+    install_checks(monkeypatch, checks)
+    assert has_rise_check(checks) == done
+    assert check_patch({"checks": "https://patchwork.example/checks"}) != done

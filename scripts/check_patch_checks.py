@@ -42,37 +42,30 @@ def get_patchwork_check_username():
     return username
 
 
+def has_final_check(checks, username):
+    """A final testsuite verdict can be the account's only RISE check."""
+    return bool(username) and any(
+        check.get("user", {}).get("username") == username
+        and check.get("context") == PATCHWORK_TEST_CONTEXT
+        and check.get("state") in PATCHWORK_FINAL_STATES
+        for check in checks
+    )
+
+
 def check_patch(patch, check_username=None):
-    url = patch["checks"]
     if check_username is None:
         check_username = get_patchwork_check_username()
-    # Check if patch has been seen by ci
-    checks = [
-        check
-        for check in make_api_request(url)[1]
-        if check["user"]["username"] == check_username
-    ]
-
-    # first three checks should be lint start/finish and apply
-    if len(checks) < 3:
-        return True
-
-    apply_failure = False
-    testsuite_reported = False
-
-    for check in checks:
-        if check["description"] == "Patch failed to apply":
-            apply_failure = True
-        if (
-            check["context"] == PATCHWORK_TEST_CONTEXT
-            and check.get("state") in PATCHWORK_FINAL_STATES
-        ):
-            testsuite_reported = True
-
-    # If testsuite was not reported, mark for rerun
-    # testsuite should be reported as long as it was applied
-    # and run has completed (enough time has passed)
-    return not apply_failure and not testsuite_reported
+    checks = make_api_request(patch["checks"])[1]
+    if has_final_check(checks, check_username):
+        return False
+    # Older runs could finish before testing if the patch did not apply.
+    return not any(
+        check.get("user", {}).get("username") == check_username
+        and check.get("context") in ("apply-patch", "toolchain-ci-rise-apply-patch")
+        and check.get("state") == "fail"
+        and check.get("description") == "Patch failed to apply"
+        for check in checks
+    )
 
 
 def get_patches(start: str, end: str):
